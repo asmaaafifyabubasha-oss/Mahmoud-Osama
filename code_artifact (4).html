@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- خط Cairo و Amiri و Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                        amiri: ['Amiri', 'serif'],
+                    },
+                    colors: {
+                        saudi: {
+                            DEFAULT: '#0b6623',
+                            dark: '#084c1a',
+                            light: '#148a33',
+                        },
+                        egypt: {
+                            red: '#b71c1c',
+                            dark: '#8a1515',
+                        },
+                        gold: {
+                            DEFAULT: '#d4a017',
+                            light: '#f0c44d',
+                            pale: '#fcf5e3',
+                        },
+                        cream: '#fcfaf3',
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 28px -8px rgba(0, 0, 0, 0.08)',
+                        'gold': '0 8px 22px -4px rgba(212, 160, 23, 0.35)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #fcfaf3;
+            color: #1f2937;
+            overflow-x: hidden;
+        }
+        /* خلفية منقطة خفيفة */
+        .bg-dots {
+            background-image: radial-gradient(rgba(212, 160, 23, 0.2) 1.5px, transparent 1.5px),
+                              radial-gradient(rgba(11, 102, 35, 0.07) 1.5px, #fcfaf3 1.5px);
+            background-size: 30px 30px;
+            background-position: 0 0, 15px 15px;
+        }
+        .hero-bg {
+            background: linear-gradient(135deg, #084c1a 0%, #0b6623 55%, #1c2822 100%);
+        }
+        /* حركة قلب البطاقات */
+        .flip-card {
+            perspective: 1000px;
+            height: 300px;
+            cursor: pointer;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.65s ease;
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1.5rem;
+        }
+        .flip-card-back {
+            transform: rotateY(180deg);
+        }
+        /* تصميم ورقة البردي للشهادة */
+        .papyrus-paper {
+            background:
+                radial-gradient(circle at 20% 20%, rgba(212, 160, 23, 0.14), transparent 45%),
+                radial-gradient(circle at 80% 80%, rgba(160, 110, 45, 0.16), transparent 45%),
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(180, 140, 70, 0.05) 0px,
+                    rgba(180, 140, 70, 0.05) 2px,
+                    transparent 2px,
+                    transparent 12px
+                ),
+                repeating-linear-gradient(
+                    90deg,
+                    rgba(160, 120, 60, 0.04) 0px,
+                    rgba(160, 120, 60, 0.04) 2px,
+                    transparent 2px,
+                    transparent 16px
+                ),
+                linear-gradient(135deg, #f7ecd0 0%, #efe0b4 50%, #e6d19a 100%);
+            border: 3px solid #9e7322;
+            box-shadow: inset 0 0 38px rgba(139, 94, 30, 0.25), 0 18px 40px -12px rgba(0, 0, 0, 0.25);
+        }
+        .papyrus-inner-border {
+            border: 2px dashed rgba(158, 115, 34, 0.65);
+        }
+        /* الكونفيتي */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+        /* تنسيق الطباعة: يطبع الشهادة وحدها فقط */
+        @media print {
+            body * {
+                visibility: hidden !important;
+            }
+            #certificate-print-area,
+            #certificate-print-area * {
+                visibility: visible !important;
+            }
+            #certificate-print-area {
+                position: fixed !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 16px !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            @page {
+                size: landscape;
+                margin: 10mm;
+            }
+        }
+    </style>
+</head>
+<body class="bg-dots antialiased">
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- شريط الألوان العلوي -->
+    <div class="h-2 w-full flex no-print">
+        <div class="w-1/3 bg-egypt-red"></div>
+        <div class="w-1/3 bg-gold"></div>
+        <div class="w-1/3 bg-saudi"></div>
+    </div>
+
+    <!-- الشريط العلوي -->
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md shadow-sm border-b border-gold/25 no-print">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-18 py-3 flex items-center justify-between">
+            <a href="#hero" class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-saudi text-gold-light flex items-center justify-center shadow-md">
+                    <i class="fa-solid fa-bridge text-lg"></i>
+                </div>
+                <div class="leading-tight">
+                    <span class="block text-lg sm:text-xl font-black text-gray-900">جسر المحبة</span>
+                    <span class="block text-xs font-bold text-saudi">رحلة مصرية سعودية</span>
+                </div>
+            </a>
+
+            <nav class="hidden md:flex items-center gap-6 text-sm font-bold text-gray-700">
+                <a href="#about-me" class="hover:text-saudi transition-colors">عن المبدع</a>
+                <a href="#compare" class="hover:text-saudi transition-colors">مقارنة الحضارات</a>
+                <a href="#words" class="hover:text-saudi transition-colors">جسر الكلمات</a>
+                <a href="#quiz" class="hover:text-saudi transition-colors">اختبر معلوماتك</a>
+            </nav>
+
+            <!-- زر تشغيل / كتم الصوت -->
+            <button id="sound-toggle" type="button" aria-label="تشغيل أو كتم الصوت"
+                class="flex items-center gap-2 px-3.5 py-2 rounded-xl border-2 border-gold/40 bg-gold-pale text-gray-900 font-bold text-xs sm:text-sm hover:bg-gold/20 transition-all">
+                <i id="sound-icon" class="fa-solid fa-volume-high text-saudi"></i>
+                <span id="sound-label">الصوت: يعمل</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- الواجهة الترحيبية -->
+    <section id="hero" class="relative hero-bg text-white overflow-hidden py-16 sm:py-24 no-print">
+        <div class="absolute -top-16 -right-16 w-64 h-64 bg-gold/15 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-16 -left-16 w-64 h-64 bg-emerald-400/15 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative max-w-5xl mx-auto px-4 sm:px-6 text-center">
+            <div class="inline-flex items-center gap-2 bg-white/10 border border-gold/40 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold text-gold-pale mb-6">
+                <i class="fa-solid fa-star text-gold-light"></i>
+                <span>مسابقة المبدع المصري - الموسم الثاني 2026/2027</span>
+            </div>
+
+            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black leading-tight mb-5">
+                جسر المحبة: <span class="text-gold-light">رحلة مصرية سعودية</span>
+            </h1>
+
+            <div class="flex items-center justify-center gap-4 text-3xl sm:text-4xl mb-6">
+                <span title="مصر">🇪🇬</span>
+                <i class="fa-solid fa-heart text-gold-light text-2xl sm:text-3xl"></i>
+                <span title="السعودية">🇸🇦</span>
+            </div>
+
+            <p class="text-base sm:text-xl text-gray-100 max-w-2xl mx-auto leading-relaxed font-semibold mb-9">
+                أهلاً بكم في موقعي! أنا طالب مصري عمري 12 سنة وأعيش في المملكة العربية السعودية.
+                صممت هذه الرحلة التفاعلية لأشارككم حبي لحضارة بلدي مصر ولجمال وكرم السعودية، وأتمنى أن تستمتعوا بها!
+            </p>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <a href="#compare" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gold hover:bg-gold-light text-gray-900 font-black text-base sm:text-lg px-8 py-3.5 rounded-2xl shadow-gold transition-all">
+                    <span>ابدأ الرحلة</span>
+                    <i class="fa-solid fa-arrow-down"></i>
+                </a>
+                <a href="#quiz" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/30 font-bold text-base sm:text-lg px-8 py-3.5 rounded-2xl transition-all">
+                    <i class="fa-solid fa-certificate text-gold-light"></i>
+                    <span>العب واحصل على شهادة بردي</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- قسم عن المبدع وفكرة المشروع -->
+    <section id="about-me" class="py-16 sm:py-20 max-w-6xl mx-auto px-4 sm:px-6 no-print">
+        <div class="bg-white rounded-3xl shadow-soft border border-gold/30 p-7 sm:p-10">
+            <div class="text-center max-w-3xl mx-auto mb-10">
+                <span class="inline-block bg-egypt-red/10 text-egypt-red font-extrabold text-xs sm:text-sm px-4 py-1.5 rounded-full mb-3">
+                    <i class="fa-solid fa-user-pen ml-1"></i> عن المبدع وفكرة المشروع
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-black text-gray-900 mb-4">ليه عملت الموقع ده؟</h2>
+                <p class="text-base sm:text-lg text-gray-700 leading-relaxed font-semibold">
+                    أنا <span id="creator-name-display" class="text-saudi font-black border-b-2 border-gold px-1">محمود أسامة محمود</span>،
+                    طالب مصري عمري 12 سنة ومقيم في السعودية. كل يوم في المدرسة ومع أصحابي بشوف قد إيه مصر والسعودية قريبين من بعض في التاريخ والكلام الطيب والكرم.
+                    عشان كده قررت أعمل موقع بسيط وممتع يقدر أي طالب يجربه، يتعلم منه معلومات جديدة، يضحك مع جسر الكلمات، وياخد شهادة بردي حلوة باسمه في الآخر!
+                </p>
+            </div>
+
+            <!-- خطوات بناء المشروع -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="bg-cream rounded-2xl p-5 border border-gold/25 text-center">
+                    <div class="w-12 h-12 mx-auto rounded-2xl bg-saudi/10 text-saudi flex items-center justify-center text-xl mb-3">
+                        <i class="fa-solid fa-lightbulb"></i>
+                    </div>
+                    <h3 class="font-black text-gray-900 mb-1">1. الفكرة</h3>
+                    <p class="text-sm text-gray-600 font-semibold">فكرت في مشروع يجمع بين حُبي للبرمجة وبين الأخوة المصرية السعودية.</p>
+                </div>
+
+                <div class="bg-cream rounded-2xl p-5 border border-gold/25 text-center">
+                    <div class="w-12 h-12 mx-auto rounded-2xl bg-gold/20 text-amber-800 flex items-center justify-center text-xl mb-3">
+                        <i class="fa-solid fa-book-open"></i>
+                    </div>
+                    <h3 class="font-black text-gray-900 mb-1">2. البحث وجمع المعلومات</h3>
+                    <p class="text-sm text-gray-600 font-semibold">جمعت معلومات عن المعالم والكلمات المتشابهة في اللهجتين المصرية والسعودية.</p>
+                </div>
+
+                <div class="bg-cream rounded-2xl p-5 border border-gold/25 text-center">
+                    <div class="w-12 h-12 mx-auto rounded-2xl bg-egypt-red/10 text-egypt-red flex items-center justify-center text-xl mb-3">
+                        <i class="fa-solid fa-code"></i>
+                    </div>
+                    <h3 class="font-black text-gray-900 mb-1">3. التصميم والبرمجة</h3>
+                    <p class="text-sm text-gray-600 font-semibold">صممت الألوان والبطاقات التفاعلية والشهادة باستخدام HTML وCSS وJavaScript.</p>
+                </div>
+
+                <div class="bg-cream rounded-2xl p-5 border border-gold/25 text-center">
+                    <div class="w-12 h-12 mx-auto rounded-2xl bg-emerald-100 text-saudi-dark flex items-center justify-center text-xl mb-3">
+                        <i class="fa-solid fa-check-double"></i>
+                    </div>
+                    <h3 class="font-black text-gray-900 mb-1">4. الاختبار والتجربة</h3>
+                    <p class="text-sm text-gray-600 font-semibold">جربت الموقع على الكمبيوتر والموبايل للتأكد إن كل الأزرار والأصوات شغالة صح.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- قسم مقارنة الحضارات (4 بطاقات) -->
+    <section id="compare" class="py-14 sm:py-20 max-w-6xl mx-auto px-4 sm:px-6 no-print">
+        <div class="text-center max-w-2xl mx-auto mb-12">
+            <span class="inline-block bg-saudi/10 text-saudi font-extrabold text-sm px-4 py-1.5 rounded-full mb-3">
+                اضغط على أي بطاقة لتقلبها
+            </span>
+            <h2 class="text-3xl sm:text-4xl font-black text-gray-900">مقارنة الحضارات</h2>
+            <p class="text-gray-600 mt-2 font-semibold">اكتشف أوجه الجمال والتشابه بين مصر والسعودية.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- بطاقة 1 -->
+            <div class="flip-card" onclick="flipCard(this)">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front bg-white shadow-soft border-2 border-gold/40 p-5 flex flex-col items-center justify-between text-center">
+                        <div class="w-full flex justify-between text-xs font-bold">
+                            <span class="bg-red-50 text-egypt-red px-2 py-0.5 rounded-full">مصر</span>
+                            <span class="bg-emerald-50 text-saudi px-2 py-0.5 rounded-full">السعودية</span>
+                        </div>
+                        <div>
+                            <div class="text-4xl mb-3">🏛️ <span class="text-gold text-xl">⇄</span> 🏰</div>
+                            <h3 class="text-xl font-black text-gray-900 mb-1">الأهرامات والدرعية</h3>
+                            <p class="text-xs text-gray-600 font-semibold">رموز التاريخ العريق في البلدين</p>
+                        </div>
+                        <span class="text-xs font-bold text-saudi bg-saudi/10 px-3 py-1.5 rounded-xl">اضغط لقلب البطاقة</span>
+                    </div>
+                    <div class="flip-card-back bg-saudi text-white shadow-soft p-5 flex flex-col items-center justify-center text-center">
+                        <i class="fa-solid fa-landmark text-3xl text-gold-light mb-2"></i>
+                        <p class="text-sm leading-relaxed font-semibold">
+                            الأهرامات تحكي عظمة الفراعنة منذ آلاف السنين، والدرعية التاريخية تُعد مهد الدولة السعودية ببيوتها الطينية الأصيلة.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- بطاقة 2 -->
+            <div class="flip-card" onclick="flipCard(this)">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front bg-white shadow-soft border-2 border-saudi/35 p-5 flex flex-col items-center justify-between text-center">
+                        <div class="w-full flex justify-between text-xs font-bold">
+                            <span class="bg-red-50 text-egypt-red px-2 py-0.5 rounded-full">مصر</span>
+                            <span class="bg-emerald-50 text-saudi px-2 py-0.5 rounded-full">السعودية</span>
+                        </div>
+                        <div>
+                            <div class="text-4xl mb-3">🌊 <span class="text-gold text-xl">⇄</span> 🌴</div>
+                            <h3 class="text-xl font-black text-gray-900 mb-1">نهر النيل ونخيل الأحساء</h3>
+                            <p class="text-xs text-gray-600 font-semibold">مصادر الحياة والخضرة والبركة</p>
+                        </div>
+                        <span class="text-xs font-bold text-egypt-red bg-red-50 px-3 py-1.5 rounded-xl">اضغط لقلب البطاقة</span>
+                    </div>
+                    <div class="flip-card-back bg-egypt-red text-white shadow-soft p-5 flex flex-col items-center justify-center text-center">
+                        <i class="fa-solid fa-seedling text-3xl text-gold-light mb-2"></i>
+                        <p class="text-sm leading-relaxed font-semibold">
+                            نهر النيل هو شريان الحياة في مصر، وواحة الأحساء في السعودية تضم أكثر من مليوني نخلة وتُعد أكبر واحة طبيعية في العالم!
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- بطاقة 3 -->
+            <div class="flip-card" onclick="flipCard(this)">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front bg-white shadow-soft border-2 border-egypt-red/30 p-5 flex flex-col items-center justify-between text-center">
+                        <div class="w-full flex justify-between text-xs font-bold">
+                            <span class="bg-red-50 text-egypt-red px-2 py-0.5 rounded-full">مصر</span>
+                            <span class="bg-emerald-50 text-saudi px-2 py-0.5 rounded-full">السعودية</span>
+                        </div>
+                        <div>
+                            <div class="text-4xl mb-3">✒️ <span class="text-gold text-xl">⇄</span> 🎶</div>
+                            <h3 class="text-xl font-black text-gray-900 mb-1">الخط العربي والفنون</h3>
+                            <p class="text-xs text-gray-600 font-semibold">فنون شعبية وتراث يجمعنا</p>
+                        </div>
+                        <span class="text-xs font-bold text-amber-800 bg-gold-pale px-3 py-1.5 rounded-xl">اضغط لقلب البطاقة</span>
+                    </div>
+                    <div class="flip-card-back bg-amber-700 text-white shadow-soft p-5 flex flex-col items-center justify-center text-center">
+                        <i class="fa-solid fa-palette text-3xl text-gold-light mb-2"></i>
+                        <p class="text-sm leading-relaxed font-semibold">
+                            جمال الخط العربي والأناشيد والفنون الشعبية (مثل العرضة السعودية والفلكلور المصري) يعبّر عن فرحنا واعتزازنا بهويتنا العربية.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- بطاقة 4 -->
+            <div class="flip-card" onclick="flipCard(this)">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front bg-white shadow-soft border-2 border-gold/50 p-5 flex flex-col items-center justify-between text-center">
+                        <div class="w-full flex justify-between text-xs font-bold">
+                            <span class="bg-red-50 text-egypt-red px-2 py-0.5 rounded-full">مصر</span>
+                            <span class="bg-emerald-50 text-saudi px-2 py-0.5 rounded-full">السعودية</span>
+                        </div>
+                        <div>
+                            <div class="text-4xl mb-3">☕ <span class="text-gold text-xl">⇄</span> 🍵</div>
+                            <h3 class="text-xl font-black text-gray-900 mb-1">الكرم والضيافة</h3>
+                            <p class="text-xs text-gray-600 font-semibold">بيوتنا مفتوحة دايماً للضيف</p>
+                        </div>
+                        <span class="text-xs font-bold text-saudi bg-saudi/10 px-3 py-1.5 rounded-xl">اضغط لقلب البطاقة</span>
+                    </div>
+                    <div class="flip-card-back bg-gray-800 text-white shadow-soft p-5 flex flex-col items-center justify-center text-center">
+                        <i class="fa-solid fa-mug-hot text-3xl text-gold-light mb-2"></i>
+                        <p class="text-sm leading-relaxed font-semibold">
+                            في السعودية يرحبون بالضيف بالقهوة السعودية والتمر، وفي مصر يرحبون به بالشاي والابتسامة الدافئة: "البيت بيتك"!
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- قسم جسر الكلمات -->
+    <section id="words" class="py-16 sm:py-20 bg-white border-y border-gold/20 no-print">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6">
+            <div class="text-center max-w-2xl mx-auto mb-12">
+                <span class="inline-block bg-egypt-red/10 text-egypt-red font-extrabold text-sm px-4 py-1.5 rounded-full mb-3">
+                    لغتنا واحدة وقلوبنا واحدة
+                </span>
+                <h2 class="text-3xl sm:text-4xl font-black text-gray-900">جسر الكلمات</h2>
+                <p class="text-gray-600 mt-2 font-semibold">اضغط على أي كلمة لمعرفة معناها بصوت لطيف!</p>
+            </div>
+
+            <div id="word-bridge-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </div>
+    </section>
+
+    <!-- قسم الاختبار -->
+    <section id="quiz" class="py-16 sm:py-20 max-w-4xl mx-auto px-4 sm:px-6">
+        <div class="text-center mb-10 no-print">
+            <span class="inline-block bg-gold-pale text-amber-800 border border-gold/40 font-extrabold text-sm px-4 py-1.5 rounded-full mb-3">
+                <i class="fa-solid fa-trophy text-gold ml-1"></i> تحدي الـ 5 أسئلة
+            </span>
+            <h2 class="text-3xl sm:text-4xl font-black text-gray-900">اختبر معلوماتك</h2>
+            <p class="text-gray-600 mt-2 font-semibold">أجب عن الأسئلة لتحصل على شهادة تقدير بتصميم ورقة بردي باسمك!</p>
+        </div>
+
+        <div id="quiz-card" class="bg-white rounded-3xl shadow-soft border-2 border-gold/30 p-6 sm:p-10 no-print">
+            <div class="flex items-center justify-between text-sm font-bold text-gray-600 mb-3">
+                <span id="quiz-progress-text">السؤال 1 من 5</span>
+                <span class="bg-saudi/10 text-saudi px-3 py-1 rounded-full">النقاط: <span id="quiz-score">0</span> ⭐</span>
+            </div>
+            <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden mb-8">
+                <div id="quiz-progress-bar" class="h-full bg-gradient-to-l from-saudi to-gold transition-all duration-500 rounded-full" style="width: 20%;"></div>
+            </div>
+
+            <div id="quiz-container">
+                <h3 id="question-text" class="text-xl sm:text-2xl font-black text-gray-900 mb-6 text-center leading-snug"></h3>
+                <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+                <div id="feedback-box" class="hidden mt-6 p-4 rounded-2xl text-center font-bold text-sm sm:text-base"></div>
+                <div class="mt-7 text-center">
+                    <button id="next-btn" type="button" class="hidden inline-flex items-center gap-2 bg-saudi hover:bg-saudi-dark text-white font-extrabold px-8 py-3 rounded-2xl shadow-md transition-all">
+                        <span>السؤال التالي</span>
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- منطقة النتيجة والشهادة البردي -->
+        <div id="certificate-section" class="hidden mt-6">
+            <!-- أدوات الاسم والطباعة (تختفي عند الطباعة) -->
+            <div class="bg-white rounded-3xl shadow-soft border border-gold/30 p-6 mb-6 text-center no-print">
+                <h3 class="text-2xl font-black text-saudi mb-2">مبروك! أنهيت الرحلة بنجاح 🎉</h3>
+                <p class="text-gray-600 font-semibold text-sm sm:text-base mb-5">الاسم مكتوب بالفعل على الشهادة ويمكنك تعديله إذا رغبت، ثم اطبعها أو احفظها كملف PDF.</p>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-xl mx-auto">
+                    <input id="student-name-input" type="text" value="محمود أسامة محمود" placeholder="اكتب اسمك الثلاثي هنا..."
+                        class="w-full sm:flex-1 px-4 py-3 rounded-2xl border-2 border-gold/50 bg-cream focus:outline-none focus:border-saudi font-bold text-center text-gray-900">
+                    <button id="print-cert-btn" type="button"
+                        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-egypt-red hover:bg-egypt-dark text-white font-extrabold px-6 py-3 rounded-2xl shadow-md transition-all">
+                        <i class="fa-solid fa-print"></i>
+                        <span>طباعة / حفظ PDF</span>
+                    </button>
+                    <button id="restart-btn" type="button"
+                        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold px-5 py-3 rounded-2xl transition-all">
+                        <i class="fa-solid fa-rotate-right"></i>
+                        <span>إعادة</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- شهادة ورقة البردي القابلة للطباعة -->
+            <div id="certificate-print-area" class="papyrus-paper rounded-3xl p-4 sm:p-6 relative overflow-hidden">
+                <div class="papyrus-inner-border rounded-2xl px-6 py-10 sm:px-12 sm:py-12 relative text-center">
+
+                    <!-- رسومات SVG للحضارة المصرية (الزاوية اليمنى السفلية) -->
+                    <svg class="absolute bottom-2 right-2 w-40 sm:w-52 h-24 sm:h-28 opacity-20 pointer-events-none text-amber-900" viewBox="0 0 220 110" fill="currentColor">
+                        <!-- أهرامات -->
+                        <polygon points="10,95 65,25 120,95" />
+                        <polygon points="95,95 140,40 185,95" opacity="0.85" />
+                        <polygon points="155,95 182,58 210,95" opacity="0.7" />
+                        <!-- نهر النيل -->
+                        <path d="M0,100 Q55,90 110,100 T220,100 L220,110 L0,110 Z" opacity="0.6" />
+                    </svg>
+
+                    <!-- رسومات SVG للحضارة السعودية (الزاوية اليسرى السفلية) -->
+                    <svg class="absolute bottom-2 left-2 w-40 sm:w-52 h-24 sm:h-28 opacity-20 pointer-events-none text-saudi-dark" viewBox="0 0 220 110" fill="currentColor">
+                        <!-- كثبان رملية -->
+                        <path d="M0,95 Q60,72 130,90 T220,88 L220,110 L0,110 Z" opacity="0.6" />
+                        <!-- نخلة -->
+                        <rect x="42" y="52" width="6" height="45" rx="2" />
+                        <path d="M45,54 Q20,38 12,50 Q28,44 45,54 Z" />
+                        <path d="M45,54 Q25,22 38,20 Q40,38 45,54 Z" />
+                        <path d="M45,54 Q65,20 75,30 Q58,40 45,54 Z" />
+                        <path d="M45,54 Q76,40 82,56 Q62,48 45,54 Z" />
+                        <!-- برج المملكة المبسط -->
+                        <path d="M135,95 L145,18 L155,18 Q150,36 145,18 M155,18 L165,95 L154,95 L150,42 L146,95 Z" />
+                    </svg>
+
+                    <!-- زهرة اللوتس في الأعلى -->
+                    <svg class="w-12 h-10 mx-auto mb-3 text-amber-800 opacity-75" viewBox="0 0 64 48" fill="currentColor">
+                        <path d="M32 6 C26 16 24 26 32 38 C40 26 38 16 32 6 Z" />
+                        <path d="M32 38 C20 34 12 24 10 14 C18 18 26 26 32 38 Z" opacity="0.8" />
+                        <path d="M32 38 C44 34 52 24 54 14 C46 18 38 26 32 38 Z" opacity="0.8" />
+                    </svg>
+
+                    <div class="relative z-10">
+                        <p class="text-xs sm:text-sm font-extrabold text-amber-900 tracking-wide mb-1">
+                            مسابقة المبدع المصري - الموسم الثاني 2026/2027
+                        </p>
+                        <h3 class="text-3xl sm:text-4xl font-black text-egypt-red mb-2">شهادة تقدير وإنجاز</h3>
+                        <p class="text-sm sm:text-base font-bold text-saudi-dark mb-5">جسر المحبة: رحلة مصرية سعودية</p>
+
+                        <p class="text-base sm:text-lg font-semibold text-gray-800 mb-3">يُشهد بأن البطل / البطلة:</p>
+
+                        <div id="cert-name-display" class="font-amiri inline-block min-w-[220px] sm:min-w-[320px] text-2xl sm:text-4xl font-bold text-gray-900 border-b-2 border-amber-800 px-6 pb-2 mb-5">
+                            محمود أسامة محمود
+                        </div>
+
+                        <p class="text-sm sm:text-base font-bold text-gray-800 max-w-xl mx-auto leading-relaxed mb-6">
+                            قد أتمّ بنجاح رحلة استكشاف الحضارتين المصرية والسعودية، واجتاز اختبار المعلومات بنتيجة
+                            <span id="cert-score-display" class="text-egypt-red font-black px-1">5 / 5</span>
+                            بتقدير
+                            <span id="cert-grade-display" class="text-saudi font-black px-1">ممتاز</span>.
+                        </p>
+
+                        <div class="flex flex-wrap items-center justify-center gap-6 sm:gap-14 text-xs sm:text-sm font-bold text-amber-950 pt-4 border-t border-amber-800/30">
+                            <div>
+                                <span class="block text-amber-900/75 mb-0.5">التاريخ</span>
+                                <span id="cert-date-display"></span>
+                            </div>
+                            <div class="flex items-center gap-2 text-lg">
+                                <span>🇪🇬</span>
+                                <span class="text-amber-800">✦</span>
+                                <span>🇸🇦</span>
+                            </div>
+                            <div>
+                                <span class="block text-amber-900/75 mb-0.5">توقيع المشروع</span>
+                                <span>سفير جسر المحبة</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- التذييل -->
+    <footer class="bg-gray-900 text-gray-200 py-8 text-center border-t-4 border-gold no-print">
+        <p class="text-lg font-black text-gold-light mb-1">جسر المحبة: رحلة مصرية سعودية 🇪🇬🤝🇸🇦</p>
+        <p class="text-xs sm:text-sm text-gray-400 font-semibold">مشروع مشارك في مسابقة المبدع المصري - الموسم الثاني 2026/2027</p>
+    </footer>
+
+    <script>
+        // ===== إعداد المؤثرات الصوتية المدمجة (Web Audio API) =====
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function getAudioCtx() {
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (Ctx) audioCtx = new Ctx();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, duration = 0.12, type = 'sine', volume = 0.12) {
+            if (!soundEnabled) return;
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, ctx.currentTime);
+            gain.gain.setValueAtTime(volume, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + duration);
+        }
+
+        // نغمة قلب البطاقة أو الضغط على كلمة
+        function playSoftClick() {
+            playTone(520, 0.08, 'triangle', 0.1);
+        }
+
+        // نغمة الإجابة الصحيحة
+        function playCorrectSound() {
+            playTone(523.25, 0.14, 'sine', 0.14);
+            setTimeout(() => playTone(659.25, 0.14, 'sine', 0.14), 100);
+            setTimeout(() => playTone(783.99, 0.22, 'sine', 0.16), 200);
+        }
+
+        // نغمة الإجابة الخاطئة
+        function playWrongSound() {
+            playTone(260, 0.18, 'triangle', 0.12);
+            setTimeout(() => playTone(210, 0.24, 'triangle', 0.12), 140);
+        }
+
+        // نغمة إنهاء الاختبار وظهور الشهادة
+        function playCelebrateSound() {
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((n, i) => {
+                setTimeout(() => playTone(n, 0.28, 'sine', 0.15), i * 130);
+            });
+        }
+
+        // زر تشغيل / كتم الصوت
+        const soundToggleBtn = document.getElementById('sound-toggle');
+        const soundIcon = document.getElementById('sound-icon');
+        const soundLabel = document.getElementById('sound-label');
+
+        soundToggleBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            if (soundEnabled) {
+                soundIcon.className = 'fa-solid fa-volume-high text-saudi';
+                soundLabel.textContent = 'الصوت: يعمل';
+                playSoftClick();
+            } else {
+                soundIcon.className = 'fa-solid fa-volume-xmark text-egypt-red';
+                soundLabel.textContent = 'الصوت: مكتوم';
+            }
+        });
+
+        // قلب بطاقات مقارنة الحضارات مع صوت خفيف
+        function flipCard(card) {
+            card.classList.toggle('flipped');
+            playSoftClick();
+        }
+
+        // ===== جسر الكلمات =====
+        const wordPairs = [
+            { egyptian: 'أهلاً / منوّر', saudi: 'يا هلا / حيّاك الله', meaning: 'تحية ترحيب دافئة بالضيف والصديق', icon: '👋' },
+            { egyptian: 'إزيّك؟', saudi: 'شلونك؟ / كيف حالك؟', meaning: 'للسؤال عن الحال والأخبار بود', icon: '😊' },
+            { egyptian: 'جميل / حلو', saudi: 'زين / روعة', meaning: 'لوصف شيء رائع وجميل', icon: '✨' },
+            { egyptian: 'عايز', saudi: 'أبي / أبغى', meaning: 'عندما نرغب في طلب شيء ما', icon: '🙋‍♂️' },
+            { egyptian: 'كويس / تمام', saudi: 'طيب / ماشي الحال', meaning: 'عندما يكون كل شيء على ما يرام', icon: '👍' },
+            { egyptian: 'إيه الأخبار؟', saudi: 'وش علومك؟', meaning: 'للسؤال عن أحدث أخبار الصديق', icon: '📰' }
+        ];
+
+        const wordGrid = document.getElementById('word-bridge-grid');
+        wordPairs.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'bg-cream border-2 border-gold/25 hover:border-saudi rounded-3xl p-5 shadow-sm hover:shadow-md transition-all cursor-pointer';
+            card.innerHTML = `
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-3xl">${item.icon}</span>
+                    <span class="text-xs font-bold text-gray-500 bg-white px-2.5 py-1 rounded-full border border-gray-200">اضغط للمعنى</span>
+                </div>
+                <div class="space-y-2 mb-3">
+                    <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-red-100">
+                        <span class="text-xs font-bold text-egypt-red">مصري</span>
+                        <span class="font-black text-gray-900">${item.egyptian}</span>
+                    </div>
+                    <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-emerald-100">
+                        <span class="text-xs font-bold text-saudi">سعودي</span>
+                        <span class="font-black text-gray-900">${item.saudi}</span>
+                    </div>
+                </div>
+                <p class="meaning-text hidden text-xs sm:text-sm font-bold text-saudi bg-saudi/10 p-2.5 rounded-xl text-center">
+                    ${item.meaning}
+                </p>
+            `;
+            card.addEventListener('click', () => {
+                card.querySelector('.meaning-text').classList.toggle('hidden');
+                playSoftClick();
+            });
+            wordGrid.appendChild(card);
+        });
+
+        // ===== الاختبار والشهادة =====
+        const quizQuestions = [
+            {
+                q: 'ما هو البحر الذي يربط بين شواطئ مصر والسعودية؟',
+                options: ['البحر الأحمر', 'البحر الأسود', 'المحيط الهندي', 'بحر قزوين'],
+                answer: 0,
+                fact: 'صح! البحر الأحمر يربط البلدين بشواطئه الجميلة.'
+            },
+            {
+                q: 'أي من هذه المعالم التاريخية يوجد في المملكة العربية السعودية؟',
+                options: ['أهرامات الجيزة', 'الدرعية والعُلا', 'معبد الكرنك', 'قلعة قايتباي'],
+                answer: 1,
+                fact: 'ممتاز! الدرعية والعُلا من أجمل معالم التاريخ السعودي.'
+            },
+            {
+                q: 'ماذا تعني جملة "يا هلا وحيّاك الله" في اللهجة السعودية؟',
+                options: ['مع السلامة', 'أهلاً ومرحباً بك', 'تصبح على خير', 'شكراً لك'],
+                answer: 1,
+                fact: 'رائع! مثل "أهلاً ومنوّر" في مصر.'
+            },
+            {
+                q: 'ما اسم الواحة السعودية الشهيرة التي تضم أكثر من مليوني نخلة؟',
+                options: ['واحة سيوة', 'واحة الأحساء', 'وادي النيل', 'الواحات البحرية'],
+                answer: 1,
+                fact: 'أحسنت! واحة الأحساء أكبر واحة نخيل طبيعية في العالم.'
+            },
+            {
+                q: 'ما اسم النهر العظيم الذي يُعد شريان الحياة في مصر؟',
+                options: ['نهر دجلة', 'نهر الأمازون', 'نهر الفرات', 'نهر النيل'],
+                answer: 3,
+                fact: 'بطل! نهر النيل هو شريان الحياة في مصر.'
+            }
+        ];
+
+        let currentQ = 0;
+        let score = 0;
+        let answered = false;
+
+        const qText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackBox = document.getElementById('feedback-box');
+        const nextBtn = document.getElementById('next-btn');
+        const scoreEl = document.getElementById('quiz-score');
+        const progressText = document.getElementById('quiz-progress-text');
+        const progressBar = document.getElementById('quiz-progress-bar');
+        const quizCard = document.getElementById('quiz-card');
+        const certSection = document.getElementById('certificate-section');
+        const studentNameInput = document.getElementById('student-name-input');
+        const certNameDisplay = document.getElementById('cert-name-display');
+        const certScoreDisplay = document.getElementById('cert-score-display');
+        const certGradeDisplay = document.getElementById('cert-grade-display');
+        const certDateDisplay = document.getElementById('cert-date-display');
+        const printCertBtn = document.getElementById('print-cert-btn');
+        const restartBtn = document.getElementById('restart-btn');
+
+        function loadQuestion() {
+            answered = false;
+            feedbackBox.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+
+            const item = quizQuestions[currentQ];
+            qText.textContent = item.q;
+            progressText.textContent = `السؤال ${currentQ + 1} من ${quizQuestions.length}`;
+            progressBar.style.width = `${((currentQ + 1) / quizQuestions.length) * 100}%`;
+
+            optionsContainer.innerHTML = '';
+            item.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full text-right font-bold text-base sm:text-lg px-5 py-4 rounded-2xl border-2 border-gray-200 bg-cream hover:border-saudi hover:bg-emerald-50 transition-all shadow-sm';
+                btn.textContent = opt;
+                btn.onclick = () => selectAnswer(idx, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function selectAnswer(idx, selectedBtn) {
+            if (answered) return;
+            answered = true;
+
+            const item = quizQuestions[currentQ];
+            const buttons = optionsContainer.querySelectorAll('button');
+            buttons.forEach(b => b.disabled = true);
+
+            feedbackBox.classList.remove('hidden');
+
+            if (idx === item.answer) {
+                score++;
+                scoreEl.textContent = score;
+                selectedBtn.classList.remove('border-gray-200', 'bg-cream');
+                selectedBtn.classList.add('border-saudi', 'bg-saudi', 'text-white');
+                feedbackBox.className = 'mt-6 p-4 rounded-2xl text-center font-bold text-sm sm:text-base bg-emerald-50 text-saudi border border-saudi/30';
+                feedbackBox.textContent = `✅ ${item.fact}`;
+                playCorrectSound();
+            } else {
+                selectedBtn.classList.remove('border-gray-200', 'bg-cream');
+                selectedBtn.classList.add('border-egypt-red', 'bg-egypt-red', 'text-white');
+                buttons[item.answer].classList.remove('border-gray-200', 'bg-cream');
+                buttons[item.answer].classList.add('border-saudi', 'bg-emerald-100', 'text-saudi-dark');
+                feedbackBox.className = 'mt-6 p-4 rounded-2xl text-center font-bold text-sm sm:text-base bg-red-50 text-egypt-red border border-egypt-red/30';
+                feedbackBox.innerHTML = `❌ إجابة غير صحيحة. الصواب: <u>${item.options[item.answer]}</u>`;
+                playWrongSound();
+            }
+
+            nextBtn.classList.remove('hidden');
+            nextBtn.innerHTML = currentQ < quizQuestions.length - 1
+                ? '<span>السؤال التالي</span> <i class="fa-solid fa-arrow-left"></i>'
+                : '<span>عرض شهادة البردي</span> <i class="fa-solid fa-certificate"></i>';
+        }
+
+        nextBtn.addEventListener('click', () => {
+            currentQ++;
+            if (currentQ < quizQuestions.length) {
+                loadQuestion();
+            } else {
+                showCertificate();
+            }
+        });
+
+        function showCertificate() {
+            quizCard.classList.add('hidden');
+            certSection.classList.remove('hidden');
+
+            certScoreDisplay.textContent = `${score} / ${quizQuestions.length}`;
+            let grade = 'جيد';
+            if (score === 5) grade = 'ممتاز مع مرتبة الشرف';
+            else if (score >= 4) grade = 'ممتاز';
+            else if (score >= 3) grade = 'جيد جداً';
+            certGradeDisplay.textContent = grade;
+
+            const today = new Date();
+            certDateDisplay.textContent = today.toLocaleDateString('ar-EG', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+
+            playCelebrateSound();
+            launchConfetti();
+            certSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // تحديث الاسم مباشرة على الشهادة
+        studentNameInput.addEventListener('input', () => {
+            const val = studentNameInput.value.trim();
+            certNameDisplay.textContent = val || 'محمود أسامة محمود';
+        });
+
+        // طباعة الشهادة
+        printCertBtn.addEventListener('click', () => {
+            window.print();
+        });
+
+        // إعادة الاختبار
+        restartBtn.addEventListener('click', () => {
+            currentQ = 0;
+            score = 0;
+            scoreEl.textContent = '0';
+            certSection.classList.add('hidden');
+            quizCard.classList.remove('hidden');
+            loadQuestion();
+            playSoftClick();
+        });
+
+        // ===== الكونفيتي =====
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        let confettiPieces = [];
+        let confettiAnim;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function launchConfetti() {
+            const colors = ['#0b6623', '#d4a017', '#b71c1c', '#f0c44d', '#148a33'];
+            confettiPieces = [];
+            for (let i = 0; i < 110; i++) {
+                confettiPieces.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * -canvas.height,
+                    w: Math.random() * 10 + 6,
+                    h: Math.random() * 6 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speed: Math.random() * 4 + 2,
+                    angle: Math.random() * 360,
+                    spin: Math.random() * 6 - 3
+                });
+            }
+            cancelAnimationFrame(confettiAnim);
+            drawConfetti();
+            setTimeout(() => {
+                confettiPieces = [];
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }, 4200);
+        }
+
+        function drawConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            confettiPieces.forEach(p => {
+                p.y += p.speed;
+                p.angle += p.spin;
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate((p.angle * Math.PI) / 180);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                ctx.restore();
+            });
+            if (confettiPieces.length > 0) {
+                confettiAnim = requestAnimationFrame(drawConfetti);
+            }
+        }
+
+        // تشغيل السؤال الأول
+        loadQuestion();
+    </script>
+</body>
+</html>
